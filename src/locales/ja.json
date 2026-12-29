@@ -34,7 +34,8 @@
       "passwordRequired": "パスワードは必須です",
       "passwordMin": "パスワードは6文字以上で入力してください",
       "passwordsMatch": "パスワードが一致しません"
-    }
+    },
+    "savedAccounts": "このデバイスに保存されたアカウント"
   },
   "dashboard": {
     "welcome": "おかえりなさい、",

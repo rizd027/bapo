@@ -17,20 +17,65 @@
     </Alert>
 
     <!-- Cardless Form -->
-    <form @submit.prevent="handleLogin" class="flex flex-col gap-5">
+    <form @submit.prevent="handleLogin" method="post" class="flex flex-col gap-5">
       <!-- Username input -->
       <div>
         <label for="username" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-2">
           {{ t('common.username') }}
         </label>
-        <input
-          id="username"
-          v-model="form.username"
-          type="text"
-          class="w-full px-4 py-3 bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-50 placeholder-slate-400 rounded-2xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 border border-transparent transition-all"
-          :placeholder="t('common.username')"
-          required
-        />
+        <div class="relative">
+          <input
+            id="username"
+            v-model="form.username"
+            name="username"
+            type="text"
+            autocomplete="username"
+            autocapitalize="none"
+            autocorrect="off"
+            spellcheck="false"
+            class="w-full px-4 py-3 bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-50 placeholder-slate-400 rounded-2xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 border border-transparent transition-all"
+            :placeholder="t('common.username')"
+            required
+            @focus="showSuggestions = true"
+            @blur="hideSuggestionsSoon"
+            @keydown.down.prevent="moveSuggestion(1)"
+            @keydown.up.prevent="moveSuggestion(-1)"
+            @keydown.enter="pickHighlighted($event)"
+            @keydown.esc="showSuggestions = false"
+          />
+          <!-- Daftar akun tersimpan di perangkat ini -->
+          <div
+            v-if="showSuggestions && filteredUsernames.length"
+            class="absolute left-0 right-0 top-full mt-2 z-20 overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-lg"
+            role="listbox"
+            :aria-label="t('auth.savedAccounts')"
+          >
+            <p class="px-4 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              {{ t('auth.savedAccounts') }}
+            </p>
+            <div
+              v-for="(name, i) in filteredUsernames"
+              :key="name"
+              role="option"
+              :aria-selected="i === highlightIndex"
+              class="flex items-center gap-2 px-4 py-2.5 cursor-pointer text-sm text-slate-800 dark:text-slate-100"
+              :class="i === highlightIndex ? 'bg-emerald-50 dark:bg-slate-800' : 'hover:bg-slate-50 dark:hover:bg-slate-800'"
+              @mousedown.prevent="pickUsername(name)"
+              @mouseenter="highlightIndex = i"
+            >
+              <span class="flex-1 truncate font-medium">{{ name }}</span>
+              <button
+                type="button"
+                class="text-slate-300 hover:text-red-500 transition-colors focus:outline-none"
+                title="Hapus dari daftar"
+                @mousedown.prevent.stop="forgetUsername(name)"
+              >
+                <XIcon class="h-4 w-4" />
+              </button>
+            </div>
+            <div class="pb-1.5"></div>
+          </div>
+        </div>
         <p v-if="validationErrors.username" class="text-xs text-red-500 mt-1.5 font-medium">
           {{ validationErrors.username }}
         </p>
@@ -45,6 +90,8 @@
           <input
             id="password"
             v-model="form.password"
+            name="password"
+            autocomplete="current-password"
             :type="showPassword ? 'text' : 'password'"
             class="w-full pl-4 pr-12 py-3 bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-50 placeholder-slate-400 rounded-2xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 border border-transparent transition-all"
             :placeholder="t('common.password')"
@@ -103,11 +150,11 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, ref, computed } from 'vue';
+import { reactive, ref, computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { z } from 'zod';
-import { Eye as EyeIcon, EyeOff as EyeOffIcon } from 'lucide-vue-next';
+import { Eye as EyeIcon, EyeOff as EyeOffIcon, X as XIcon } from 'lucide-vue-next';
 import Alert from '../components/UI/Alert.vue';
 import Button from '../components/UI/Button.vue';
 import { dbService } from '../services/supabase';
@@ -138,6 +185,54 @@ const loginSchema = z.object({
   password: z.string()
     .min(6, t('auth.validation.passwordMin'))
 });
+
+
+// Daftar username yang pernah berhasil masuk di perangkat ini (auto list).
+const SAVED_KEY = 'bapo_saved_usernames';
+const savedUsernames = ref<string[]>([]);
+const showSuggestions = ref(false);
+const highlightIndex = ref(-1);
+const filteredUsernames = computed(() => {
+  const q = form.username.trim().toLowerCase();
+  return savedUsernames.value.filter((n) => !q || n.toLowerCase().includes(q));
+});
+function loadSavedUsernames() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(SAVED_KEY) || '[]');
+    savedUsernames.value = Array.isArray(raw) ? raw.filter((n) => typeof n === 'string') : [];
+  } catch { savedUsernames.value = []; }
+}
+function rememberUsername(name: string) {
+  const list = [name, ...savedUsernames.value.filter((n) => n !== name)].slice(0, 8);
+  savedUsernames.value = list;
+  try { localStorage.setItem(SAVED_KEY, JSON.stringify(list)); } catch { /* abaikan */ }
+}
+function forgetUsername(name: string) {
+  savedUsernames.value = savedUsernames.value.filter((n) => n !== name);
+  try { localStorage.setItem(SAVED_KEY, JSON.stringify(savedUsernames.value)); } catch { /* abaikan */ }
+}
+function pickUsername(name: string) {
+  form.username = name;
+  showSuggestions.value = false;
+  highlightIndex.value = -1;
+  document.getElementById('password')?.focus();
+}
+function hideSuggestionsSoon() {
+  setTimeout(() => { showSuggestions.value = false; highlightIndex.value = -1; }, 120);
+}
+function moveSuggestion(delta: number) {
+  if (!filteredUsernames.value.length) return;
+  showSuggestions.value = true;
+  const max = filteredUsernames.value.length - 1;
+  highlightIndex.value = Math.min(max, Math.max(0, highlightIndex.value + delta));
+}
+function pickHighlighted(event: KeyboardEvent) {
+  if (showSuggestions.value && highlightIndex.value >= 0) {
+    event.preventDefault();
+    pickUsername(filteredUsernames.value[highlightIndex.value]);
+  }
+}
+onMounted(loadSavedUsernames);
 
 const whatsappUrl = computed(() => {
   const usernameEncoded = encodeURIComponent(form.username || '...');
@@ -171,6 +266,7 @@ const handleLogin = async () => {
     }
 
     if (user) {
+      rememberUsername(form.username.trim());
       toast.success('Selamat Datang!', `${t('dashboard.welcome')} ${user.username}`);
       
       // Ambil profil untuk menentukan pengalihan dashboard

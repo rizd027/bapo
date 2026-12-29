@@ -34,7 +34,8 @@
       "passwordRequired": "Password is required",
       "passwordMin": "Password must be at least 6 characters",
       "passwordsMatch": "Confirm password does not match"
-    }
+    },
+    "savedAccounts": "Accounts saved on this device"
   },
   "dashboard": {
     "welcome": "Welcome back,",

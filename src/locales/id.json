@@ -1,4 +1,4 @@
-﻿{
+{
   "common": {
     "logout": "Keluar",
     "loading": "Memuat...",
@@ -34,7 +34,8 @@
       "passwordRequired": "Kata sandi wajib diisi",
       "passwordMin": "Kata sandi minimal harus 6 karakter",
       "passwordsMatch": "Konfirmasi kata sandi tidak cocok"
-    }
+    },
+    "savedAccounts": "Akun tersimpan di perangkat ini"
   },
   "dashboard": {
     "welcome": "Selamat datang kembali,",

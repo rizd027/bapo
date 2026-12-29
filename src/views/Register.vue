@@ -17,7 +17,7 @@
     </Alert>
 
     <!-- Cardless Form -->
-    <form @submit.prevent="handleRegister" class="flex flex-col gap-5">
+    <form @submit.prevent="handleRegister" method="post" class="flex flex-col gap-5">
       <!-- Username input -->
       <div>
         <label for="reg-username" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-2">
@@ -26,7 +26,12 @@
         <input
           id="reg-username"
           v-model="form.username"
+          name="username"
           type="text"
+          autocomplete="username"
+          autocapitalize="none"
+          autocorrect="off"
+          spellcheck="false"
           class="w-full px-4 py-3 bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-50 placeholder-slate-400 rounded-2xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 border border-transparent transition-all"
           :placeholder="t('common.username')"
           required
@@ -45,6 +50,8 @@
           <input
             id="reg-password"
             v-model="form.password"
+            name="new-password"
+            autocomplete="new-password"
             :type="showPassword ? 'text' : 'password'"
             class="w-full pl-4 pr-12 py-3 bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-50 placeholder-slate-400 rounded-2xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 border border-transparent transition-all"
             :placeholder="t('common.password')"
@@ -74,6 +81,8 @@
           <input
             id="reg-confirm-password"
             v-model="form.confirmPassword"
+            name="confirm-password"
+            autocomplete="new-password"
             :type="showConfirmPassword ? 'text' : 'password'"
             class="w-full pl-4 pr-12 py-3 bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-50 placeholder-slate-400 rounded-2xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 border border-transparent transition-all"
             :placeholder="t('common.confirmPassword')"
